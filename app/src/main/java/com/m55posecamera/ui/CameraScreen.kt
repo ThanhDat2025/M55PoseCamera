@@ -430,7 +430,7 @@ fun CameraScreen(
                 }
 
                 // Brief white shutter flash animation
-                AnimatedVisibility(
+                androidx.compose.animation.AnimatedVisibility(
                     visible = showShutterFlash,
                     enter = fadeIn(),
                     exit = fadeOut(),
@@ -444,7 +444,7 @@ fun CameraScreen(
                 }
 
                 // Toast status message
-                AnimatedVisibility(
+                androidx.compose.animation.AnimatedVisibility(
                     visible = uiState.statusMessage != null,
                     enter = fadeIn(),
                     exit = fadeOut(),
