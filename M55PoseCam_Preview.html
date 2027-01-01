@@ -1,0 +1,1810 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>M55 PoseCam — Bản chạy thử 1 file trên VS Code (Galaxy M55 5G)</title>
+<style>
+  :root {
+    --bg-page: #07090e;
+    --bg-panel: #11151e;
+    --bg-elev: #1b2130;
+    --gold: #f5b841;
+    --emerald: #34d399;
+    --cyan: #38bdf8;
+    --coral: #f87171;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --border: rgba(255, 255, 255, 0.1);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: radial-gradient(circle at 20% 10%, #161d2e 0%, #07090e 65%);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    padding: 18px;
+    gap: 24px;
+    flex-wrap: wrap;
+  }
+
+  /* === LEFT: GALAXY M55 5G PHONE MOCKUP === */
+  .phone-bezel {
+    width: 392px;
+    max-width: 100%;
+    background: #000;
+    border-radius: 38px;
+    padding: 10px;
+    border: 2px solid #2b3140;
+    box-shadow: 0 28px 80px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(245, 184, 65, 0.15);
+    position: relative;
+  }
+
+  .phone-screen {
+    background: #000;
+    border-radius: 30px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    min-height: 780px;
+  }
+
+  .punch-hole {
+    width: 12px;
+    height: 12px;
+    background: #0b0d12;
+    border: 1px solid #262b38;
+    border-radius: 50%;
+    position: absolute;
+    top: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 20;
+  }
+
+  /* Top Utility Bar */
+  .top-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 26px 10px 6px;
+    background: #000;
+  }
+
+  .icon-btn {
+    background: transparent;
+    border: none;
+    color: var(--text);
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    transition: background 0.15s, color 0.15s;
+  }
+  .icon-btn:hover { background: rgba(255,255,255,0.08); }
+  .icon-btn.active { color: var(--gold); }
+  .icon-btn.emerald { color: var(--emerald); }
+
+  .badge-btn {
+    border: none;
+    border-radius: 10px;
+    padding: 5px 9px;
+    font-size: 11px;
+    font-weight: 800;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .badge-hq { background: rgba(245, 184, 65, 0.2); color: var(--gold); }
+  .badge-zsl { background: rgba(56, 189, 248, 0.22); color: var(--cyan); }
+  .badge-m55 { background: var(--bg-elev); color: var(--text); border: 1px solid var(--border); }
+
+  /* 4:3 Viewfinder (Matches M55 50MP native sensor ratio) */
+  .viewfinder {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 3 / 4;
+    background: #05070a;
+    border-radius: 16px;
+    overflow: hidden;
+    cursor: crosshair;
+  }
+
+  .vf-media {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transform-origin: center center;
+    transition: transform 0.2s ease, filter 0.15s ease;
+  }
+
+  #sceneCanvas, #webcamVideo, #overlayCanvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  #webcamVideo { object-fit: cover; display: none; }
+  #overlayCanvas { pointer-events: none; z-index: 4; }
+
+  /* AI Scene Banner */
+  .ai-banner-wrap {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    right: 10px;
+    z-index: 8;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    pointer-events: none;
+  }
+
+  .ai-pill {
+    background: rgba(0, 0, 0, 0.65);
+    backdrop-filter: blur(8px);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 20px;
+    padding: 5px 12px;
+    font-size: 11px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    max-width: 100%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .ai-pill .dot-ois { color: var(--emerald); font-weight: 800; font-size: 10px; }
+  .ai-pill .dot-shake { color: var(--gold); font-weight: 800; font-size: 10px; }
+  .ai-pill .ms { color: var(--muted); font-size: 9px; }
+
+  .ai-action-chip {
+    pointer-events: auto;
+    background: rgba(245, 184, 65, 0.94);
+    color: #0b0904;
+    border: none;
+    border-radius: 14px;
+    padding: 4px 11px;
+    font-size: 10px;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 0 4px 14px rgba(245, 184, 65, 0.35);
+  }
+
+  /* Side quick pose tools */
+  .pose-side-tools {
+    position: absolute;
+    right: 8px;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 8;
+    background: rgba(0, 0, 0, 0.52);
+    border-radius: 14px;
+    padding: 4px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  /* Focus ring */
+  .focus-ring {
+    position: absolute;
+    width: 54px;
+    height: 54px;
+    border: 2px solid var(--gold);
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 9;
+    transform: translate(-50%, -50%) scale(1);
+    opacity: 0;
+    transition: opacity 0.2s, transform 0.2s;
+  }
+  .focus-ring.show { opacity: 1; transform: translate(-50%, -50%) scale(0.92); }
+
+  /* Shutter flash */
+  .shutter-flash {
+    position: absolute;
+    inset: 0;
+    background: #fff;
+    opacity: 0;
+    pointer-events: none;
+    z-index: 15;
+    transition: opacity 0.16s ease-out;
+  }
+  .shutter-flash.flash { opacity: 0.6; }
+
+  /* Toast banner */
+  .vf-toast {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background: rgba(0, 0, 0, 0.84);
+    border: 1px solid rgba(245, 184, 65, 0.5);
+    border-radius: 18px;
+    padding: 8px 14px;
+    font-size: 11px;
+    font-weight: 600;
+    z-index: 14;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s;
+    text-align: center;
+    max-width: 85%;
+  }
+  .vf-toast.show { opacity: 1; }
+
+  /* Viewfinder bottom gradient: tip + opacity + lens pills */
+  .vf-bottom {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 8;
+    background: linear-gradient(to top, rgba(0,0,0,0.82) 0%, rgba(0,0,0,0) 100%);
+    padding: 18px 10px 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .opacity-bar {
+    width: 100%;
+    background: rgba(0,0,0,0.68);
+    border-radius: 10px;
+    padding: 4px 10px;
+    display: none;
+    align-items: center;
+    gap: 8px;
+    font-size: 10px;
+    color: var(--muted);
+  }
+  .opacity-bar.show { display: flex; }
+  .opacity-bar input { flex: 1; accent-color: var(--gold); }
+
+  .pose-tip-card {
+    width: 100%;
+    background: rgba(0, 0, 0, 0.64);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 12px;
+    padding: 6px 10px;
+    cursor: pointer;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .pose-tip-title { color: var(--gold); font-size: 11px; font-weight: 700; }
+  .pose-tip-body { color: var(--text); font-size: 10.5px; line-height: 1.35; margin-top: 2px; }
+
+  .lens-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(0, 0, 0, 0.58);
+    border-radius: 22px;
+    padding: 4px 6px;
+  }
+  .lens-btn {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: none;
+    background: rgba(255, 255, 255, 0.14);
+    color: var(--text);
+    font-size: 10px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .lens-btn.active { background: var(--gold); color: #000; }
+  .front-pill {
+    background: rgba(0,0,0,0.65);
+    color: var(--gold);
+    border-radius: 16px;
+    padding: 5px 12px;
+    font-size: 11px;
+    font-weight: 700;
+  }
+
+  /* Pro Controls Panel */
+  .pro-panel {
+    display: none;
+    margin: 6px 10px 2px;
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 8px 10px;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .pro-panel.show { display: flex; }
+  .pro-tabs {
+    display: flex;
+    gap: 5px;
+    overflow-x: auto;
+    align-items: center;
+  }
+  .pro-tab {
+    background: var(--bg-elev);
+    border: none;
+    border-radius: 9px;
+    padding: 4px 9px;
+    cursor: pointer;
+    text-align: center;
+    min-width: 52px;
+  }
+  .pro-tab.active { background: rgba(245, 184, 65, 0.22); }
+  .pro-tab .lbl { display: block; font-size: 9px; color: var(--muted); font-weight: 600; }
+  .pro-tab.active .lbl { color: var(--gold); }
+  .pro-tab .val { display: block; font-size: 10.5px; color: var(--text); font-weight: 800; }
+
+  .pro-control-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 10.5px;
+    color: var(--muted);
+  }
+  .pro-control-row input[type="range"] { flex: 1; accent-color: var(--gold); }
+  .mini-chip {
+    background: var(--bg-elev);
+    color: var(--text);
+    border: none;
+    border-radius: 8px;
+    padding: 4px 9px;
+    font-size: 10px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .mini-chip.active { background: var(--gold); color: #000; }
+  .mini-chip.emerald { background: rgba(52, 211, 153, 0.22); color: var(--emerald); }
+
+  /* Pose Carousel */
+  .pose-carousel {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding: 7px 10px 4px;
+    scrollbar-width: none;
+  }
+  .pose-carousel::-webkit-scrollbar { display: none; }
+
+  .pose-card {
+    flex: 0 0 74px;
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 5px 5px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    cursor: pointer;
+  }
+  .pose-card.active {
+    background: rgba(245, 184, 65, 0.18);
+    border-color: var(--gold);
+  }
+  .pose-card canvas { width: 36px; height: 36px; }
+  .pose-card span {
+    font-size: 9px;
+    color: var(--text);
+    font-weight: 600;
+    max-width: 66px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .pose-card.active span { color: var(--gold); font-weight: 800; }
+
+  /* Mode Strip */
+  .mode-strip {
+    display: flex;
+    gap: 7px;
+    overflow-x: auto;
+    padding: 5px 12px;
+    scrollbar-width: none;
+  }
+  .mode-strip::-webkit-scrollbar { display: none; }
+  .mode-pill {
+    background: transparent;
+    border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 16px;
+    padding: 5px 11px;
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .mode-pill.active-gold {
+    background: rgba(245, 184, 65, 0.22);
+    border-color: var(--gold);
+    color: var(--gold);
+    font-weight: 800;
+  }
+  .mode-pill.active-cyan {
+    background: rgba(56, 189, 248, 0.22);
+    border-color: var(--cyan);
+    color: var(--cyan);
+    font-weight: 800;
+  }
+
+  /* Shutter Deck */
+  .shutter-deck {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 28px 16px;
+  }
+  .round-btn {
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    background: var(--bg-elev);
+    border: 1.5px solid rgba(255,255,255,0.2);
+    color: var(--text);
+    cursor: pointer;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+  }
+  .round-btn img { width: 100%; height: 100%; object-fit: cover; }
+
+  .shutter-outer {
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+    border: 4px solid #fff;
+    padding: 5px;
+    background: transparent;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .shutter-inner {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    background: #fff;
+    transition: transform 0.1s, background 0.1s;
+  }
+  .shutter-outer:active .shutter-inner {
+    transform: scale(0.88);
+    background: var(--gold);
+  }
+
+  /* In-phone Modal Sheet */
+  .sheet-backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.72);
+    z-index: 30;
+    display: none;
+    align-items: flex-end;
+  }
+  .sheet-backdrop.show { display: flex; }
+  .sheet-box {
+    width: 100%;
+    max-height: 82%;
+    background: var(--bg-panel);
+    border-top-left-radius: 22px;
+    border-top-right-radius: 22px;
+    border-top: 1px solid var(--border);
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    overflow: hidden;
+  }
+  .sheet-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .sheet-header h3 { font-size: 15px; color: var(--gold); }
+  .sheet-scroll { overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding-right: 2px; }
+
+  .lib-item {
+    display: flex;
+    gap: 10px;
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 9px;
+    cursor: pointer;
+  }
+  .lib-item.active { border-color: var(--gold); background: rgba(245, 184, 65, 0.12); }
+  .lib-thumb {
+    width: 56px;
+    height: 56px;
+    border-radius: 8px;
+    background: #05070a;
+    flex-shrink: 0;
+  }
+  .lib-info { flex: 1; font-size: 11px; line-height: 1.4; }
+  .lib-info .name { font-size: 12.5px; font-weight: 700; color: var(--text); }
+  .lib-info .tag { color: var(--cyan); font-size: 10px; font-weight: 700; }
+  .lib-info .m55tip { color: var(--muted); font-size: 10px; margin-top: 3px; }
+  .lib-apply {
+    margin-top: 5px;
+    display: inline-block;
+    color: var(--gold);
+    font-weight: 700;
+    font-size: 10.5px;
+  }
+
+  .diag-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 6px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+    font-size: 11.5px;
+  }
+  .diag-row .k { color: var(--muted); }
+  .diag-row .v { color: var(--text); font-weight: 700; text-align: right; }
+  .diag-row .v.ok { color: var(--emerald); }
+
+  /* === RIGHT: VS CODE TEST BENCH PANEL === */
+  .bench {
+    width: 390px;
+    max-width: 100%;
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    border-radius: 22px;
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+  }
+  .bench h1 { font-size: 18px; color: var(--gold); display: flex; align-items: center; gap: 8px; }
+  .bench .sub { font-size: 12.5px; color: var(--muted); line-height: 1.5; }
+  .bench-card {
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+  }
+  .bench-card h4 { font-size: 12px; color: var(--cyan); text-transform: uppercase; letter-spacing: 0.5px; }
+
+  .scene-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 7px;
+  }
+  .bench-btn {
+    background: #101520;
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 10px;
+    padding: 8px 10px;
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+    text-align: left;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  .bench-btn:hover { border-color: rgba(245, 184, 65, 0.5); }
+  .bench-btn.active {
+    background: rgba(245, 184, 65, 0.18);
+    border-color: var(--gold);
+    color: var(--gold);
+  }
+  .bench-btn.primary {
+    background: var(--gold);
+    color: #000;
+    border-color: var(--gold);
+    font-weight: 800;
+    text-align: center;
+  }
+
+  .slider-group { display: flex; flex-direction: column; gap: 4px; font-size: 11.5px; color: var(--muted); }
+  .slider-group input { width: 100%; accent-color: var(--gold); }
+
+  .gallery-preview {
+    width: 100%;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: #05070a;
+    max-height: 360px;
+    object-fit: contain;
+  }
+  .meta-line { font-size: 11px; color: var(--muted); font-family: monospace; }
+</style>
+</head>
+<body>
+
+  <!-- ==================== SAMSUNG GALAXY M55 5G APP SIMULATOR ==================== -->
+  <div class="phone-bezel">
+    <div class="punch-hole"></div>
+    <div class="phone-screen">
+
+      <!-- 1. Top Utility Bar -->
+      <div class="top-bar">
+        <button class="icon-btn" id="btnFlash" title="Đèn Flash">⚡</button>
+        <button class="icon-btn active" id="btnGrid" title="Lưới 3x3">⊞</button>
+        <button class="icon-btn emerald" id="btnLevel" title="Thước cân bằng chân trời">⎯</button>
+        <button class="badge-btn badge-hq" id="btnSpeed" title="Đổi chế độ HQ / ZSL">HQ</button>
+        <button class="icon-btn active" id="btnPoseVis" title="Ẩn/Hiện khung dáng">👁</button>
+        <button class="badge-btn badge-m55" id="btnDiag" title="Chẩn đoán phần cứng M55">ℹ M55</button>
+      </div>
+
+      <!-- 2. 4:3 Viewfinder -->
+      <div class="viewfinder" id="viewfinder">
+        <canvas id="sceneCanvas" class="vf-media"></canvas>
+        <video id="webcamVideo" class="vf-media" autoplay playsinline muted></video>
+        <canvas id="overlayCanvas"></canvas>
+
+        <!-- AI Smart Scene Pill -->
+        <div class="ai-banner-wrap">
+          <div class="ai-pill">
+            <span style="color:var(--gold)">✦</span>
+            <span id="aiSceneText">Đang quét khung cảnh...</span>
+            <span id="oisStatus" class="dot-ois">• OIS</span>
+            <span id="aiLatency" class="ms">18ms</span>
+          </div>
+          <button class="ai-action-chip" id="aiActionChip" style="display:none">AI gợi ý: Bật HDR</button>
+        </div>
+
+        <!-- Right Quick Pose Controls -->
+        <div class="pose-side-tools" id="poseSideTools">
+          <button class="icon-btn" id="btnMirror" title="Lật mẫu dáng trái/phải">⇄</button>
+          <button class="icon-btn" id="btnOpacity" title="Chỉnh độ rõ khung dáng">◐</button>
+        </div>
+
+        <!-- Tap-to-focus ring -->
+        <div class="focus-ring" id="focusRing"></div>
+        <div class="shutter-flash" id="shutterFlash"></div>
+        <div class="vf-toast" id="vfToast"></div>
+
+        <!-- Bottom Overlay: Opacity + Tip + Lenses -->
+        <div class="vf-bottom">
+          <div class="opacity-bar" id="opacityBar">
+            <span>Độ rõ dáng</span>
+            <input type="range" id="opacityRange" min="20" max="100" value="80" />
+          </div>
+
+          <div class="pose-tip-card" id="poseTipCard" title="Chạm để ẩn/hiện mẹo">
+            <span style="color:var(--gold); font-size:14px;">✦</span>
+            <div>
+              <div class="pose-tip-title" id="poseTipTitle">Bước đi hack dáng</div>
+              <div class="pose-tip-body" id="poseTipBody">Bước nhẹ 1 chân lên trước, mắt nhìn sang ngang.</div>
+            </div>
+          </div>
+
+          <div class="lens-row" id="lensRow">
+            <button class="lens-btn" data-lens="ULTRA_WIDE">0.6x</button>
+            <button class="lens-btn active" data-lens="MAIN_1X">1x</button>
+            <button class="lens-btn" data-lens="PORTRAIT_2X">2x</button>
+          </div>
+          <div class="front-pill" id="frontPill" style="display:none">Camera trước 50MP Selfie</div>
+        </div>
+      </div>
+
+      <!-- 3. Collapsible Pro Controls -->
+      <div class="pro-panel" id="proPanel">
+        <div class="pro-tabs" id="proTabs"></div>
+        <div class="pro-control-row" id="proControlArea"></div>
+      </div>
+
+      <!-- 4. AI Suggested Pose Carousel -->
+      <div class="pose-carousel" id="poseCarousel"></div>
+
+      <!-- 5. Samsung Extensions & PRO Mode Strip -->
+      <div class="mode-strip" id="modeStrip"></div>
+
+      <!-- 6. Shutter Deck -->
+      <div class="shutter-deck">
+        <button class="round-btn" id="btnGallery" title="Xem ảnh vừa chụp">🖼</button>
+        <button class="shutter-outer" id="btnShutter" title="Chụp ảnh">
+          <div class="shutter-inner"></div>
+        </button>
+        <button class="round-btn" id="btnFlip" title="Đổi Camera Sau 50MP OIS / Trước 50MP">🔄</button>
+      </div>
+
+      <!-- In-phone Modal Sheet (Pose Library / M55 Diagnostics / Photo Preview) -->
+      <div class="sheet-backdrop" id="sheetBackdrop">
+        <div class="sheet-box">
+          <div class="sheet-header">
+            <h3 id="sheetTitle">Thư viện dáng chụp</h3>
+            <button class="icon-btn" id="btnCloseSheet">✕</button>
+          </div>
+          <div class="sheet-scroll" id="sheetContent"></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ==================== VS CODE INTERACTIVE TEST BENCH ==================== -->
+  <div class="bench">
+    <h1>📸 M55 PoseCam — Bản kiểm tra 1 file</h1>
+    <p class="sub">
+      File độc lập (chạy trực tiếp từ <b>VS Code</b> hoặc trình duyệt mà không cần cài Android Studio/JDK).
+      Toàn bộ giao diện, <b>19 mẫu khung dáng vector</b>, thuật toán <b>AI gợi ý dáng theo cảnh/số người</b>,
+      <b>Pro Mode</b> và <b>thước cân bằng OIS</b> mô phỏng đúng theo mã nguồn Kotlin Android của dự án.
+    </p>
+
+    <div class="bench-card">
+      <h4>1. Nguồn Camera kiểm tra</h4>
+      <button class="bench-btn primary" id="btnToggleWebcam">🎥 Bật Webcam thật của máy tính (AI đo sáng trực tiếp)</button>
+      <div class="scene-grid" id="demoSceneGrid"></div>
+    </div>
+
+    <div class="bench-card">
+      <h4>2. Giả lập cảm biến Galaxy M55 5G</h4>
+      <div class="slider-group">
+        <div style="display:flex; justify-content:space-between;">
+          <span>Độ nghiêng máy (Thước cân bằng chân trời)</span>
+          <b id="tiltReadout" style="color:var(--emerald)">0.0° (Thẳng)</b>
+        </div>
+        <input type="range" id="tiltSlider" min="-25" max="25" step="0.5" value="0" />
+      </div>
+      <div style="display:flex; gap:8px;">
+        <button class="bench-btn" id="btnSimShake" style="flex:1; text-align:center;">📳 Giả lập rung tay (OIS)</button>
+        <button class="bench-btn" id="btnResetTilt" style="flex:1; text-align:center;">🎯 Cân bằng 0°</button>
+      </div>
+    </div>
+
+    <div class="bench-card">
+      <h4>3. Thông số chụp & Kiểm tra nhanh</h4>
+      <div class="meta-line" id="livePipelineMeta">Pipeline: Pure Still (No Video) | 4:3 50MP | OIS ON</div>
+      <p class="sub" style="font-size:11.5px;">
+        • Chạm vào khung ngắm để thử <b>Tap-to-focus</b>.<br/>
+        • Chuyển qua lại các khung cảnh ở mục 1 để xem <b>AI tự sắp xếp lại danh sách dáng chụp</b> & gợi ý bật <b>HDR / Đêm / Bokeh</b>.<br/>
+        • Bấm <b>PRO</b> để kéo thử <b>EV, ISO, Tốc độ, Lấy nét tay MF, WB</b> có hiệu ứng trực tiếp.<br/>
+        • Bấm <b>nút chụp tròn màu trắng</b> để chụp và tải ảnh JPEG thật!
+      </p>
+    </div>
+  </div>
+
+<script>
+(() => {
+  // =========================================================================
+  // 1. DATA CATALOG (19 POSES — 1:1 PORT OF PoseTemplateCatalog.kt)
+  // =========================================================================
+  const EXTENSIONS = [
+    { id: 'NONE', label: 'Chuẩn', full: 'Tiêu chuẩn' },
+    { id: 'AUTO', label: 'Auto', full: 'AI Tự động' },
+    { id: 'HDR', label: 'HDR', full: 'HDR Dải rộng' },
+    { id: 'NIGHT', label: 'Đêm', full: 'Chụp Đêm' },
+    { id: 'BOKEH', label: 'Bokeh', full: 'Xóa phông' },
+    { id: 'FACE_RETOUCH', label: 'Da đẹp', full: 'Làm đẹp' }
+  ];
+
+  const LENSES = {
+    ULTRA_WIDE: { id: 'ULTRA_WIDE', label: '0.6x', zoom: 0.72, isFront: false, desc: '8MP Siêu rộng 123°' },
+    MAIN_1X: { id: 'MAIN_1X', label: '1x', zoom: 1.0, isFront: false, desc: '50MP OIS Chính' },
+    PORTRAIT_2X: { id: 'PORTRAIT_2X', label: '2x', zoom: 1.65, isFront: false, desc: 'Chân dung 2x' },
+    FRONT_50MP: { id: 'FRONT_50MP', label: 'Selfie', zoom: 1.0, isFront: true, desc: 'Camera trước 50MP' }
+  };
+
+  const WB_PRESETS = [
+    { id: 'AUTO', label: 'Tự động', filter: '' },
+    { id: 'DAYLIGHT', label: 'Nắng', filter: 'sepia(0.08) saturate(1.12)' },
+    { id: 'CLOUDY', label: 'Mây', filter: 'sepia(0.16) saturate(1.15)' },
+    { id: 'SHADE', label: 'Bóng râm', filter: 'sepia(0.22) saturate(1.18)' },
+    { id: 'TUNGSTEN', label: 'Đèn vàng', filter: 'hue-rotate(-14deg) saturate(1.1)' },
+    { id: 'FLUORESCENT', label: 'Đèn trắng', filter: 'hue-rotate(10deg) contrast(1.04)' }
+  ];
+
+  const POSES = [
+    { id:'solo_full_walk', name:'Bước đi hack dáng', cat:'PORTRAIT_SOLO', catLabel:'Chân dung', type:'SOLO_FULL_BODY_WALK', lens:'MAIN_1X', ext:'HDR', minP:1, maxP:1, tags:['street','outdoor','fullbody'], subjectTip:'Bước nhẹ 1 chân lên trước, mắt nhìn sang ngang hoặc hơi ngoái lại, thả lỏng 2 tay.', m55Tip:'Đặt chân mẫu sát mép dưới khung hình, dùng 1x 50MP OIS hoặc ZSL bắt chuyển động.' },
+    { id:'solo_over_shoulder', name:'Nghiêng vai ngoái nhìn', cat:'PORTRAIT_SOLO', catLabel:'Chân dung', type:'SOLO_OVER_SHOULDER', lens:'PORTRAIT_2X', ext:'BOKEH', minP:1, maxP:1, tags:['portrait','halfbody'], subjectTip:'Đứng xoay lưng 3/4, hạ nhẹ vai gần máy xuống và quay mặt nhìn qua vai về ống kính.', m55Tip:'Chuyển 2x Chân dung + Bokeh để làm nổi bật đường nét gương mặt và bờ vai.' },
+    { id:'solo_lean_wall', name:'Dựa tường chéo chân', cat:'PORTRAIT_SOLO', catLabel:'Chân dung', type:'SOLO_LEAN_WALL', lens:'MAIN_1X', ext:'AUTO', minP:1, maxP:1, tags:['wall','street','fullbody'], subjectTip:'Tựa vai vào tường, bắt chéo chân ngoài lên trước, một tay bỏ túi hoặc chạm tóc.', m55Tip:'Giữ máy thẳng cân bằng chân trời (xanh lá), dùng 1x 50MP lấy trọn dáng.' },
+    { id:'solo_half_chin', name:'Bán thân chống cằm', cat:'PORTRAIT_SOLO', catLabel:'Chân dung', type:'SOLO_HALF_BODY_CHIN', lens:'PORTRAIT_2X', ext:'BOKEH', minP:1, maxP:1, tags:['portrait','closeup','indoor'], subjectTip:'Nghiêng người 30°, khẽ chạm ngón tay vào cằm hoặc má, giữ ánh mắt mềm tự nhiên.', m55Tip:'Dùng 2x Chân dung + Bokeh, chạm lấy nét trực tiếp vào mắt gần máy nhất.' },
+    { id:'solo_low_hero', name:'Góc thấp tôn chiều cao', cat:'PORTRAIT_SOLO', catLabel:'Chân dung', type:'SOLO_LOW_ANGLE_HERO', lens:'ULTRA_WIDE', ext:'HDR', minP:1, maxP:1, tags:['sky','outdoor','street'], subjectTip:'Đưa một chân về phía camera, hơi ngẩng cằm, lấy bầu trời hoặc kiến trúc phía sau.', m55Tip:'Hạ thấp M55 5G ngang hông và dùng 0.6x góc siêu rộng 123° để kéo dài đôi chân!' },
+    { id:'cafe_sitting_cup', name:'Ngồi cafe cầm ly', cat:'CAFE_INDOOR', catLabel:'Cafe', type:'CAFE_SITTING_CUP', lens:'MAIN_1X', ext:'BOKEH', minP:1, maxP:1, tags:['cafe','coffee','indoor'], subjectTip:'Ngồi hơi nghiêng mép ghế, 2 tay nâng nhẹ ly nước, nhìn chếch ra cửa sổ hoặc cười nhẹ.', m55Tip:'Bật 2x Chân dung hoặc 1x OIS, lấy cả bàn nước tiền cảnh tạo chiều sâu.' },
+    { id:'cafe_window_profile', name:'Góc nghiêng cửa sổ', cat:'CAFE_INDOOR', catLabel:'Cafe', type:'CAFE_WINDOW_PROFILE', lens:'PORTRAIT_2X', ext:'HDR', minP:1, maxP:1, tags:['cafe','indoor','window'], subjectTip:'Xoay góc mặt nghiêng đón ánh sáng cửa sổ, chống khuỷu tay lên bàn và thả lỏng vai.', m55Tip:'Giảm EV nhẹ (-0.5) trong chế độ Pro để ánh sáng cửa sổ có chiều sâu nghệ thuật.' },
+    { id:'selfie_45_glow', name:'Selfie 50MP góc 45°', cat:'SELFIE_50MP', catLabel:'Selfie', type:'SELFIE_45_GLOW', lens:'FRONT_50MP', ext:'FACE_RETOUCH', minP:1, maxP:2, tags:['selfie','front'], subjectTip:'Đưa máy cao hơn tầm mắt 15°, xoay nhẹ góc mặt đẹp nhất về nguồn sáng tự nhiên.', m55Tip:'Tận dụng cảm biến trước 50MP của M55 5G, bật HDR nếu ngược sáng phía sau.' },
+    { id:'selfie_hand_cheek', name:'Selfie tay chạm má', cat:'SELFIE_50MP', catLabel:'Selfie', type:'SELFIE_HAND_CHEEK', lens:'FRONT_50MP', ext:'BOKEH', minP:1, maxP:1, tags:['selfie','front'], subjectTip:'Khẽ áp mu bàn tay hoặc 2 ngón tay sát má/cằm để tạo điểm nhấn thon gọn gương mặt.', m55Tip:'Giữ tay cầm M55 vững, bật Bokeh hoặc Da đẹp cho ảnh selfie sắc nét.' },
+    { id:'selfie_half_art', name:'Selfie nửa mặt nghệ thuật', cat:'SELFIE_50MP', catLabel:'Selfie', type:'SELFIE_HALF_FACE_ART', lens:'FRONT_50MP', ext:'HDR', minP:1, maxP:1, tags:['selfie','front'], subjectTip:'Đặt khuôn mặt lệch về 1/3 khung hình, để phần còn lại khoe khung cảnh hoặc ánh nắng.', m55Tip:'Bật lưới 3x3 và đặt mắt nằm đúng điểm giao đường 1/3 phía trên.' },
+    { id:'couple_hand_walk', name:'Nắm tay bước đi', cat:'COUPLE_DUO', catLabel:'Cặp đôi', type:'COUPLE_HAND_WALK', lens:'MAIN_1X', ext:'AUTO', minP:2, maxP:2, tags:['couple','street','outdoor'], subjectTip:'Hai người nắm tay cùng bước chậm, quay sang cười nói tự nhiên thay vì nhìn thẳng máy.', m55Tip:'Bật ZSL Siêu tốc trên M55 5G để bắt trọn khoảnh khắc tự nhiên không bị nhòe.' },
+    { id:'couple_shoulder_lean', name:'Tựa vai ngọt ngào', cat:'COUPLE_DUO', catLabel:'Cặp đôi', type:'COUPLE_SHOULDER_LEAN', lens:'PORTRAIT_2X', ext:'BOKEH', minP:2, maxP:2, tags:['couple','portrait'], subjectTip:'Một người đứng thẳng, người còn lại nghiêng đầu tựa nhẹ lên vai tạo bố cục tam giác ấm áp.', m55Tip:'Dùng 2x Chân dung + Bokeh để xóa phông hậu cảnh thật mượt.' },
+    { id:'couple_face_to_face', name:'Đối diện nhìn nhau', cat:'COUPLE_DUO', catLabel:'Cặp đôi', type:'COUPLE_FACE_TO_FACE', lens:'MAIN_1X', ext:'HDR', minP:2, maxP:2, tags:['couple','nature'], subjectTip:'Đứng đối diện cách nhau nửa bước chân, hơi nghiêng người vào nhau và giữ ánh nhìn tự nhiên.', m55Tip:'Canh cả 2 người cân xứng ở hai trục 1/3 trái & phải khung hình.' },
+    { id:'group_triangle', name:'Nhóm đội hình tam giác', cat:'GROUP_FRIENDS', catLabel:'Nhóm', type:'GROUP_TRIANGLE_3', lens:'MAIN_1X', ext:'HDR', minP:3, maxP:10, tags:['group'], subjectTip:'Người cao đứng trung tâm hoặc phía sau, người thấp hơi ngồi/nghiêng về giữa tạo hình kim tự tháp.', m55Tip:'Dùng 1x hoặc 0.6x góc rộng, giữ thước cân bằng xanh để người ở mép không bị méo.' },
+    { id:'group_casual_row', name:'Nhóm dáng tự nhiên', cat:'GROUP_FRIENDS', catLabel:'Nhóm', type:'GROUP_CASUAL_ROW', lens:'MAIN_1X', ext:'AUTO', minP:3, maxP:10, tags:['group'], subjectTip:'Mỗi người xoay vai nhẹ vào giữa nhóm, khoác vai hoặc nghiêng đầu tạo cảm giác gắn kết.', m55Tip:'Bật 1x 50MP HQ để mọi gương mặt trong nhóm đều sắc nét khi phóng to.' },
+    { id:'street_leading', name:'Đường phố đường dẫn', cat:'STREET_URBAN', catLabel:'Đường phố', type:'STREET_LEADING_LINES', lens:'ULTRA_WIDE', ext:'HDR', minP:0, maxP:2, tags:['street','building'], subjectTip:'Căn các mép đường, hàng cây hoặc dãy nhà hội tụ về tâm khung hình hoặc vị trí chủ thể.', m55Tip:'Thử 0.6x góc siêu rộng cho kiến trúc hoành tráng hoặc 1x 50MP OIS.' },
+    { id:'nature_horizon', name:'Thiên nhiên tỉ lệ 1/3', cat:'NATURE_BEACH', catLabel:'Thiên nhiên', type:'NATURE_HORIZON_THIRD', lens:'ULTRA_WIDE', ext:'HDR', minP:0, maxP:2, tags:['nature','beach','sky'], subjectTip:'Đặt đường chân trời đúng vạch 1/3 dưới nếu mây trời đẹp, hoặc 1/3 trên nếu mặt biển đẹp.', m55Tip:'Canh thước cân bằng 0° + bật HDR để giữ chi tiết cả bầu trời và vùng tối.' },
+    { id:'food_flatlay', name:'Đồ ăn & Bàn Flatlay', cat:'FOOD_FLATLAY', catLabel:'Đồ ăn', type:'FOOD_FLATLAY_TOP', lens:'MAIN_1X', ext:'AUTO', minP:0, maxP:1, tags:['food','coffee','cafe'], subjectTip:'Đặt món chính tại tâm hoặc điểm giao 1/3, xếp ly nước và phụ kiện tạo hình tam giác cân đối.', m55Tip:'Chụp từ trên xuống 90° với 1x 50MP OIS, tránh bóng điện thoại che món.' },
+    { id:'night_bokeh', name:'Chụp đêm ánh đèn OIS', cat:'NIGHT_LOWLIGHT', catLabel:'Đêm', type:'NIGHT_BOKEH_PORTRAIT', lens:'MAIN_1X', ext:'NIGHT', minP:0, maxP:2, tags:['night','lowlight'], subjectTip:'Đứng cách phông đèn phố/quán 2–3m, hướng mặt về phía có ánh sáng dịu từ đèn đường.', m55Tip:'Bật Chế độ Đêm + giữ vững OIS để M55 5G ghép đa khung cực nét!' }
+  ];
+
+  // =========================================================================
+  // 2. SIMULATED REALISTIC SCENES FOR PC TESTING WITHOUT WEBCAM
+  // =========================================================================
+  const DEMO_SCENES = [
+    { id:'cafe', name:'☕ Quán Cafe (1 người)', cat:'CAFE_INDOOR', people:1, luma:115, isFront:false, labels:['coffee','cafe','indoor'], ext:'BOKEH', palette:['#2c1d14','#6b442a','#d9a066'] },
+    { id:'street', name:'🏙 Đường phố (1 người)', cat:'PORTRAIT_SOLO', people:1, luma:212, isFront:false, labels:['street','outdoor','fullbody'], ext:'HDR', palette:['#1f3c5c','#5885af','#e5c896'] },
+    { id:'couple', name:'💑 Cặp đôi hoàng hôn (2)', cat:'COUPLE_DUO', people:2, luma:135, isFront:false, labels:['couple','nature','outdoor'], ext:'BOKEH', palette:['#2b1d3d','#a64b5b','#f5a962'] },
+    { id:'group', name:'👥 Nhóm bạn (4 người)', cat:'GROUP_FRIENDS', people:4, luma:165, isFront:false, labels:['group','outdoor'], ext:'HDR', palette:['#19454b','#3b8d99','#d4e8d1'] },
+    { id:'selfie', name:'🤳 Selfie 50MP (Trước)', cat:'SELFIE_50MP', people:1, luma:145, isFront:true, labels:['selfie','front'], ext:'FACE_RETOUCH', palette:['#29223a','#755c82','#f0c9b1'] },
+    { id:'food', name:'🍰 Bàn đồ ăn Flatlay', cat:'FOOD_FLATLAY', people:0, luma:140, isFront:false, labels:['food','coffee','table'], ext:'AUTO', palette:['#2e241f','#8c6343','#ebd5b3'] },
+    { id:'night', name:'🌃 Phố đêm Bokeh', cat:'NIGHT_LOWLIGHT', people:1, luma:36, isFront:false, labels:['night','lowlight','street'], ext:'NIGHT', palette:['#060914','#141e38','#f5b841'] }
+  ];
+
+  // =========================================================================
+  // 3. APP STATE
+  // =========================================================================
+  const state = {
+    source: 'demo', // 'demo' | 'webcam'
+    demoSceneId: 'cafe',
+    lens: 'MAIN_1X',
+    extension: 'NONE',
+    speedMode: 'HQ', // 'HQ' | 'ZSL'
+    flashMode: 0, // 0=OFF, 1=AUTO, 2=ON
+    showGrid: true,
+    showLeveler: true,
+    showPose: true,
+    showPoseTip: true,
+    mirrored: false,
+    poseOpacity: 0.8,
+    selectedPoseId: 'cafe_sitting_cup',
+    proMode: false,
+    proTab: 'EV',
+    pro: { ev: 0, iso: null, shutter: null, focus: null, wb: 'AUTO', ois: true },
+    tiltDeg: 0,
+    isShaking: false,
+    aiResult: null,
+    capturedPhotos: [],
+    webcamStream: null
+  };
+
+  // DOM Elements
+  const $ = id => document.getElementById(id);
+  const sceneCanvas = $('sceneCanvas');
+  const webcamVideo = $('webcamVideo');
+  const overlayCanvas = $('overlayCanvas');
+  const vf = $('viewfinder');
+
+  // =========================================================================
+  // 4. POSE SILHOUETTE VECTOR ENGINE (1:1 MATCH WITH PoseOverlayCanvas.kt)
+  // =========================================================================
+  function drawPoseSilhouette(ctx, w, h, type, mirrored, color, secColor, sw) {
+    const pt = (nx, ny) => [(mirrored ? 1 - nx : nx) * w, ny * h];
+    const minD = Math.min(w, h);
+
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+
+    const head = (nx, ny, rf) => {
+      const [x, y] = pt(nx, ny);
+      ctx.setLineDash([]);
+      ctx.strokeStyle = color;
+      ctx.lineWidth = sw;
+      ctx.beginPath();
+      ctx.arc(x, y, minD * rf, 0, Math.PI * 2);
+      ctx.stroke();
+    };
+
+    const seg = (x1, y1, x2, y2, dashed = false) => {
+      const [ax, ay] = pt(x1, y1);
+      const [bx, by] = pt(x2, y2);
+      ctx.setLineDash(dashed ? [sw * 3, sw * 2.2] : []);
+      ctx.strokeStyle = dashed ? secColor : color;
+      ctx.lineWidth = dashed ? sw * 0.72 : sw;
+      ctx.beginPath();
+      ctx.moveTo(ax, ay);
+      ctx.lineTo(bx, by);
+      ctx.stroke();
+    };
+
+    const curve = (pts, dashed = false) => {
+      if (pts.length < 2) return;
+      ctx.setLineDash(dashed ? [sw * 3, sw * 2.2] : []);
+      ctx.strokeStyle = dashed ? secColor : color;
+      ctx.lineWidth = dashed ? sw * 0.72 : sw;
+      ctx.beginPath();
+      const [sx, sy] = pt(pts[0][0], pts[0][1]);
+      ctx.moveTo(sx, sy);
+      for (let i = 1; i < pts.length; i++) {
+        const [px, py] = pt(pts[i][0], pts[i][1]);
+        ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+    };
+
+    const rect = (nx, ny, nw, nh, dashed = false) => {
+      const [x1, y1] = pt(nx, ny);
+      const [x2, y2] = pt(nx + nw, ny + nh);
+      ctx.setLineDash(dashed ? [sw * 3, sw * 2.2] : []);
+      ctx.strokeStyle = secColor;
+      ctx.lineWidth = sw * 0.8;
+      ctx.strokeRect(Math.min(x1, x2), Math.min(y1, y2), Math.abs(x2 - x1), Math.abs(y2 - y1));
+    };
+
+    const orb = (nx, ny, rf, dashed = true) => {
+      const [x, y] = pt(nx, ny);
+      ctx.setLineDash(dashed ? [sw * 2.5, sw * 2] : []);
+      ctx.strokeStyle = dashed ? secColor : color;
+      ctx.lineWidth = sw * 0.85;
+      ctx.beginPath();
+      ctx.arc(x, y, minD * rf, 0, Math.PI * 2);
+      ctx.stroke();
+    };
+
+    switch (type) {
+      case 'SOLO_FULL_BODY_WALK':
+        seg(0.18,0.92,0.82,0.92,true); head(0.50,0.24,0.055);
+        curve([[0.41,0.34],[0.50,0.32],[0.59,0.35]]);
+        curve([[0.43,0.34],[0.45,0.55],[0.57,0.55],[0.57,0.35]]);
+        curve([[0.41,0.34],[0.34,0.46],[0.38,0.57]]);
+        curve([[0.59,0.35],[0.66,0.47],[0.63,0.58]]);
+        curve([[0.47,0.55],[0.41,0.74],[0.36,0.91]]);
+        curve([[0.55,0.55],[0.60,0.74],[0.65,0.91]]);
+        break;
+      case 'SOLO_OVER_SHOULDER':
+        seg(0.15,0.33,0.85,0.33,true); head(0.53,0.32,0.085);
+        curve([[0.28,0.56],[0.46,0.47],[0.64,0.43],[0.76,0.55]]);
+        curve([[0.32,0.56],[0.35,0.86]]); curve([[0.74,0.55],[0.68,0.86]]);
+        seg(0.42,0.31,0.34,0.31,true);
+        break;
+      case 'SOLO_LEAN_WALL':
+        seg(0.34,0.14,0.34,0.92,true); head(0.45,0.25,0.055);
+        curve([[0.37,0.35],[0.47,0.33],[0.56,0.36]]);
+        curve([[0.39,0.35],[0.42,0.56],[0.54,0.56],[0.55,0.36]]);
+        curve([[0.56,0.36],[0.61,0.48],[0.54,0.57]]);
+        curve([[0.44,0.56],[0.45,0.75],[0.45,0.91]]);
+        curve([[0.52,0.56],[0.58,0.72],[0.41,0.90]]);
+        break;
+      case 'SOLO_HALF_BODY_CHIN':
+        seg(0.15,0.34,0.85,0.34,true); head(0.52,0.33,0.095);
+        curve([[0.24,0.60],[0.44,0.49],[0.62,0.49],[0.78,0.62]]);
+        curve([[0.26,0.60],[0.29,0.88]]); curve([[0.76,0.62],[0.72,0.88]]);
+        curve([[0.68,0.82],[0.62,0.60],[0.55,0.43]]);
+        break;
+      case 'SOLO_LOW_ANGLE_HERO':
+        seg(0.10,0.92,0.48,0.14,true); seg(0.90,0.92,0.52,0.14,true);
+        head(0.50,0.20,0.048); curve([[0.42,0.29],[0.58,0.29]]);
+        curve([[0.43,0.29],[0.45,0.47],[0.55,0.47],[0.57,0.29]]);
+        curve([[0.46,0.47],[0.41,0.70],[0.37,0.93]]);
+        curve([[0.54,0.47],[0.59,0.72],[0.64,0.93]]);
+        break;
+      case 'CAFE_SITTING_CUP':
+        seg(0.12,0.74,0.88,0.74,true); head(0.45,0.30,0.075);
+        curve([[0.32,0.46],[0.46,0.42],[0.59,0.46]]);
+        curve([[0.33,0.46],[0.35,0.73]]); curve([[0.58,0.46],[0.56,0.73]]);
+        curve([[0.59,0.46],[0.66,0.61],[0.57,0.63]]);
+        curve([[0.32,0.46],[0.39,0.64],[0.50,0.63]]);
+        rect(0.50,0.59,0.08,0.08,false);
+        break;
+      case 'CAFE_WINDOW_PROFILE':
+        rect(0.68,0.14,0.24,0.58,true); seg(0.10,0.76,0.90,0.76,true);
+        head(0.42,0.32,0.08);
+        curve([[0.28,0.52],[0.44,0.45],[0.56,0.52]]);
+        curve([[0.56,0.52],[0.58,0.74],[0.48,0.44]]);
+        curve([[0.28,0.52],[0.29,0.76]]);
+        break;
+      case 'SELFIE_45_GLOW':
+        seg(0.14,0.34,0.86,0.34,true); head(0.54,0.36,0.135);
+        curve([[0.18,0.72],[0.38,0.58],[0.66,0.54],[0.88,0.68]]);
+        curve([[0.22,0.72],[0.24,0.92]]); curve([[0.84,0.68],[0.80,0.92]]);
+        break;
+      case 'SELFIE_HAND_CHEEK':
+        head(0.50,0.37,0.135);
+        curve([[0.20,0.72],[0.40,0.58],[0.60,0.58],[0.80,0.72]]);
+        curve([[0.72,0.86],[0.68,0.60],[0.61,0.44],[0.58,0.38]]);
+        break;
+      case 'SELFIE_HALF_FACE_ART':
+        seg(0.34,0.12,0.34,0.88,true); seg(0.12,0.34,0.88,0.34,true);
+        head(0.66,0.37,0.14);
+        curve([[0.38,0.76],[0.54,0.60],[0.78,0.58],[0.94,0.72]]);
+        break;
+      case 'COUPLE_HAND_WALK':
+        seg(0.12,0.90,0.88,0.90,true);
+        head(0.36,0.26,0.052); curve([[0.28,0.36],[0.44,0.36]]);
+        curve([[0.30,0.36],[0.32,0.57],[0.42,0.57],[0.43,0.36]]);
+        curve([[0.33,0.57],[0.29,0.89]]); curve([[0.40,0.57],[0.43,0.89]]);
+        head(0.64,0.30,0.050); curve([[0.56,0.39],[0.72,0.39]]);
+        curve([[0.58,0.39],[0.59,0.59],[0.69,0.59],[0.70,0.39]]);
+        curve([[0.60,0.59],[0.57,0.89]]); curve([[0.67,0.59],[0.72,0.89]]);
+        curve([[0.44,0.36],[0.50,0.52],[0.56,0.39]]);
+        break;
+      case 'COUPLE_SHOULDER_LEAN':
+        head(0.41,0.30,0.082); curve([[0.18,0.58],[0.34,0.46],[0.52,0.46]]);
+        curve([[0.20,0.58],[0.22,0.88]]);
+        head(0.58,0.37,0.078); curve([[0.48,0.50],[0.66,0.49],[0.82,0.62]]);
+        curve([[0.80,0.62],[0.76,0.88]]);
+        curve([[0.41,0.20],[0.16,0.84],[0.84,0.84],[0.41,0.20]],true);
+        break;
+      case 'COUPLE_FACE_TO_FACE':
+        seg(0.33,0.16,0.33,0.88,true); seg(0.67,0.16,0.67,0.88,true);
+        head(0.35,0.30,0.068); curve([[0.26,0.44],[0.41,0.44],[0.43,0.86]]);
+        curve([[0.26,0.44],[0.25,0.86]]);
+        head(0.65,0.33,0.065); curve([[0.59,0.46],[0.74,0.46],[0.75,0.86]]);
+        curve([[0.59,0.46],[0.57,0.86]]);
+        curve([[0.41,0.52],[0.50,0.58],[0.59,0.52]]);
+        break;
+      case 'GROUP_TRIANGLE_3':
+        curve([[0.50,0.20],[0.14,0.84],[0.86,0.84],[0.50,0.20]],true);
+        head(0.50,0.30,0.06); curve([[0.39,0.42],[0.61,0.42]]);
+        head(0.29,0.40,0.056); curve([[0.18,0.53],[0.40,0.51],[0.38,0.82]]); curve([[0.18,0.53],[0.20,0.82]]);
+        head(0.71,0.40,0.056); curve([[0.60,0.51],[0.82,0.53],[0.80,0.82]]); curve([[0.60,0.51],[0.62,0.82]]);
+        break;
+      case 'GROUP_CASUAL_ROW':
+        seg(0.10,0.86,0.90,0.86,true);
+        [[0.24,0.36],[0.42,0.33],[0.60,0.35],[0.77,0.37]].forEach(([cx,cy]) => {
+          head(cx,cy,0.048); curve([[cx-0.07,cy+0.10],[cx+0.07,cy+0.10]]);
+          seg(cx-0.05,cy+0.10,cx-0.04,0.84); seg(cx+0.05,cy+0.10,cx+0.04,0.84);
+        });
+        break;
+      case 'STREET_LEADING_LINES':
+        orb(0.50,0.42,0.025,false);
+        seg(0.05,0.92,0.50,0.42); seg(0.95,0.92,0.50,0.42);
+        seg(0.05,0.15,0.50,0.42,true); seg(0.95,0.15,0.50,0.42,true);
+        head(0.50,0.56,0.032); seg(0.50,0.60,0.50,0.74);
+        break;
+      case 'NATURE_HORIZON_THIRD':
+        seg(0.06,0.66,0.94,0.66);
+        curve([[0.06,0.66],[0.28,0.54],[0.48,0.62],[0.72,0.48],[0.94,0.66]],true);
+        orb(0.67,0.30,0.045,false);
+        break;
+      case 'FOOD_FLATLAY_TOP':
+        orb(0.46,0.52,0.20,false); orb(0.75,0.30,0.085,false); orb(0.75,0.72,0.075,true);
+        curve([[0.46,0.52],[0.75,0.30],[0.75,0.72],[0.46,0.52]],true);
+        break;
+      case 'NIGHT_BOKEH_PORTRAIT':
+        orb(0.22,0.24,0.04,true); orb(0.78,0.22,0.055,true); orb(0.82,0.38,0.032,true); orb(0.18,0.42,0.038,true);
+        head(0.50,0.36,0.095);
+        curve([[0.25,0.66],[0.42,0.53],[0.58,0.53],[0.75,0.66]]);
+        curve([[0.27,0.66],[0.29,0.88]]); curve([[0.73,0.66],[0.71,0.88]]);
+        break;
+    }
+    ctx.restore();
+  }
+
+  // =========================================================================
+  // 5. OFFLINE AI SCENE RECOMMENDER (PORT OF PoseRecommender.kt)
+  // =========================================================================
+  function evaluateAiScene(cat, people, luma, isFront, labels, forcedExt, inferMs) {
+    const lighting = luma < 55 ? 'Thiếu sáng' : (luma > 200 ? 'Sáng gắt' : 'Ánh sáng đẹp');
+    const ranked = [...POSES].sort((a, b) => scorePose(b) - scorePose(a)).slice(0, 6);
+
+    function scorePose(p) {
+      let s = 0;
+      if (p.cat === cat) s += 60;
+      if (isFront) s += (p.lens === 'FRONT_50MP' ? 50 : -40);
+      else if (p.lens === 'FRONT_50MP') s -= 50;
+      if (people >= p.minP && people <= p.maxP) s += 35;
+      if (luma < 55 && p.cat === 'NIGHT_LOWLIGHT') s += 45;
+      labels.forEach(lbl => { if (p.tags.includes(lbl)) s += 12; });
+      return s;
+    }
+
+    const catMap = {
+      PORTRAIT_SOLO:'Chân dung', SELFIE_50MP:'Selfie 50MP', COUPLE_DUO:'Cặp đôi',
+      GROUP_FRIENDS:'Nhóm bạn', CAFE_INDOOR:'Quán Cafe', STREET_URBAN:'Đường phố',
+      NATURE_BEACH:'Thiên nhiên', FOOD_FLATLAY:'Đồ ăn', NIGHT_LOWLIGHT:'Chụp đêm'
+    };
+    const peopleTxt = people > 0 ? ` • ${people} người` : '';
+    return {
+      cat,
+      summary: `${catMap[cat] || 'Tự động'}${peopleTxt} • ${lighting}`,
+      suggestedExt: forcedExt || (luma < 55 ? 'NIGHT' : (luma > 200 ? 'HDR' : 'BOKEH')),
+      poses: ranked,
+      inferMs
+    };
+  }
+
+  // =========================================================================
+  // 6. DEMO SCENE RENDERER + LIVE OVERLAY RENDERER
+  // =========================================================================
+  function drawDemoSceneBackground() {
+    const w = sceneCanvas.width = 540;
+    const h = sceneCanvas.height = 720;
+    const ctx = sceneCanvas.getContext('2d');
+    const sc = DEMO_SCENES.find(s => s.id === state.demoSceneId) || DEMO_SCENES[0];
+
+    const grad = ctx.createLinearGradient(0, 0, w * 0.4, h);
+    grad.addColorStop(0, sc.palette[0]);
+    grad.addColorStop(0.55, sc.palette[1]);
+    grad.addColorStop(1, sc.palette[2]);
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, w, h);
+
+    // Subtle atmospheric lighting circles & bokeh
+    ctx.save();
+    for (let i = 0; i < 14; i++) {
+      const rx = ((i * 97) % 100) / 100 * w;
+      const ry = ((i * 61 + 17) % 75) / 100 * h;
+      const rr = 14 + (i % 5) * 14;
+      ctx.fillStyle = sc.id === 'night'
+        ? `rgba(245, 184, 65, ${0.12 + (i % 3) * 0.08})`
+        : `rgba(255, 255, 255, ${0.05 + (i % 3) * 0.03})`;
+      ctx.beginPath();
+      ctx.arc(rx, ry, rr, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // Draw subtle scene context props
+    ctx.save();
+    ctx.fillStyle = 'rgba(0,0,0,0.22)';
+    if (sc.id === 'cafe' || sc.id === 'food') {
+      ctx.fillRect(0, h * 0.72, w, h * 0.28);
+      ctx.fillStyle = 'rgba(255,255,255,0.12)';
+      ctx.beginPath(); ctx.ellipse(w * 0.5, h * 0.78, 120, 32, 0, 0, Math.PI * 2); ctx.fill();
+    } else if (sc.id === 'street' || sc.id === 'night') {
+      ctx.beginPath();
+      ctx.moveTo(0, h); ctx.lineTo(w * 0.44, h * 0.44); ctx.lineTo(w * 0.56, h * 0.44); ctx.lineTo(w, h);
+      ctx.fill();
+    } else if (sc.id === 'couple') {
+      ctx.fillStyle = 'rgba(255, 210, 140, 0.35)';
+      ctx.beginPath(); ctx.arc(w * 0.72, h * 0.28, 52, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function renderOverlay() {
+    const rect = vf.getBoundingClientRect();
+    const dpr = window.devicePixelRatio || 1;
+    overlayCanvas.width = Math.max(1, Math.round(rect.width * dpr));
+    overlayCanvas.height = Math.max(1, Math.round(rect.height * dpr));
+    const ctx = overlayCanvas.getContext('2d');
+    ctx.scale(dpr, dpr);
+    const w = rect.width;
+    const h = rect.height;
+    ctx.clearRect(0, 0, w, h);
+
+    // 1. 3x3 Grid
+    if (state.showGrid) {
+      ctx.strokeStyle = 'rgba(255,255,255,0.24)';
+      ctx.lineWidth = 1;
+      for (let i = 1; i <= 2; i++) {
+        ctx.beginPath(); ctx.moveTo((w/3)*i, 0); ctx.lineTo((w/3)*i, h); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(0, (h/3)*i); ctx.lineTo(w, (h/3)*i); ctx.stroke();
+      }
+    }
+
+    // 2. Horizon Leveler
+    if (state.showLeveler) {
+      const cx = w / 2, cy = h / 2;
+      const half = w * 0.16, gap = w * 0.04;
+      const isLevel = Math.abs(state.tiltDeg) <= 1.6;
+      const col = isLevel ? '#34d399' : 'rgba(255,255,255,0.78)';
+
+      ctx.strokeStyle = 'rgba(255,255,255,0.38)';
+      ctx.lineWidth = 2;
+      ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(cx - half - 14, cy); ctx.lineTo(cx - half - 5, cy); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(cx + half + 5, cy); ctx.lineTo(cx + half + 14, cy); ctx.stroke();
+
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate((-state.tiltDeg * Math.PI) / 180);
+      ctx.strokeStyle = col;
+      ctx.lineWidth = isLevel ? 3 : 2;
+      ctx.beginPath(); ctx.moveTo(-half, 0); ctx.lineTo(-gap, 0); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(gap, 0); ctx.lineTo(half, 0); ctx.stroke();
+      ctx.fillStyle = col;
+      ctx.beginPath(); ctx.arc(0, 0, isLevel ? 3 : 2, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+
+    // 3. Active Pose Vector Guide
+    const pose = POSES.find(p => p.id === state.selectedPoseId);
+    if (state.showPose && pose) {
+      const a = state.poseOpacity;
+      drawPoseSilhouette(
+        ctx, w, h, pose.type, state.mirrored,
+        `rgba(245, 184, 65, ${a})`,
+        `rgba(255, 255, 255, ${a * 0.72})`,
+        Math.max(2.2, Math.min(w, h) * 0.0085)
+      );
+    }
+  }
+
+  function applyLiveOpticalFilters() {
+    const lens = LENSES[state.lens];
+    const scale = lens.zoom;
+    const flipX = lens.isFront && state.source === 'webcam' ? -1 : 1;
+    const shakeX = state.isShaking ? (state.pro.ois ? 1.5 : 8) : 0;
+
+    // Brightness from EV / ISO / Shutter + Extensions
+    let brightness = 1.0 + (state.pro.ev * 0.14);
+    if (state.proMode && state.pro.iso) brightness *= (0.7 + (state.pro.iso / 800) * 0.65);
+    if (state.proMode && state.pro.shutter) brightness *= (0.75 + state.pro.shutter * 0.6);
+
+    let contrast = 1.0;
+    let saturate = 1.05;
+    let blurPx = 0;
+
+    if (!state.proMode) {
+      if (state.extension === 'HDR') { contrast = 1.16; saturate = 1.18; }
+      else if (state.extension === 'NIGHT') { brightness *= 1.32; contrast = 1.08; }
+      else if (state.extension === 'BOKEH') { contrast = 1.05; saturate = 1.08; }
+      else if (state.extension === 'FACE_RETOUCH') { brightness *= 1.06; contrast = 0.96; }
+    } else if (state.pro.focus !== null) {
+      // Simulate focus pull around ideal 0.35
+      blurPx = Math.abs(state.pro.focus - 0.35) * 4.5;
+    }
+
+    const wb = WB_PRESETS.find(w => w.id === state.pro.wb)?.filter || '';
+    const filterStr = `brightness(${brightness.toFixed(2)}) contrast(${contrast.toFixed(2)}) saturate(${saturate.toFixed(2)}) blur(${blurPx.toFixed(1)}px) ${wb}`.trim();
+    const transformStr = `translateX(${shakeX}px) scale(${scale * flipX}, ${scale})`;
+
+    sceneCanvas.style.filter = filterStr;
+    sceneCanvas.style.transform = transformStr;
+    webcamVideo.style.filter = filterStr;
+    webcamVideo.style.transform = transformStr;
+
+    $('livePipelineMeta').textContent =
+      `Pipeline: Pure Still (No Video) | ${lens.desc} | ${state.speedMode} | ${state.proMode ? 'PRO' : state.extension} | OIS ${state.pro.ois ? 'ON' : 'OFF'}`;
+  }
+
+  // =========================================================================
+  // 7. UI SYNC & CONTROLS
+  // =========================================================================
+  let toastTimer = null;
+  function showToast(msg) {
+    const el = $('vfToast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2300);
+  }
+
+  function runSceneEvaluation(autoPickFirstPose = false) {
+    if (state.source === 'demo') {
+      const sc = DEMO_SCENES.find(s => s.id === state.demoSceneId) || DEMO_SCENES[0];
+      const isFront = LENSES[state.lens].isFront;
+      const cat = isFront ? 'SELFIE_50MP' : sc.cat;
+      state.aiResult = evaluateAiScene(cat, sc.people, sc.luma, isFront, sc.labels, isFront ? 'FACE_RETOUCH' : sc.ext, 16 + Math.floor(Math.random() * 14));
+    } else {
+      // Live Webcam Y-Luminance calculation
+      let avgLuma = 125;
+      try {
+        const tmp = document.createElement('canvas');
+        tmp.width = 48; tmp.height = 64;
+        const tctx = tmp.getContext('2d');
+        tctx.drawImage(webcamVideo, 0, 0, 48, 64);
+        const data = tctx.getImageData(0, 0, 48, 64).data;
+        let sum = 0, cnt = 0;
+        for (let i = 0; i < data.length; i += 16) {
+          sum += 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+          cnt++;
+        }
+        if (cnt > 0) avgLuma = sum / cnt;
+      } catch (_) {}
+      const isFront = LENSES[state.lens].isFront;
+      const cat = avgLuma < 55 ? 'NIGHT_LOWLIGHT' : (isFront ? 'SELFIE_50MP' : 'PORTRAIT_SOLO');
+      state.aiResult = evaluateAiScene(cat, 1, avgLuma, isFront, isFront ? ['selfie','front'] : ['portrait'], null, 19);
+    }
+
+    if (autoPickFirstPose && state.aiResult.poses.length) {
+      state.selectedPoseId = state.aiResult.poses[0].id;
+    }
+    syncAllUI();
+  }
+
+  function syncAllUI() {
+    // Top bar icons
+    $('btnFlash').textContent = state.flashMode === 0 ? '⚡✕' : (state.flashMode === 1 ? '⚡A' : '⚡');
+    $('btnFlash').classList.toggle('active', state.flashMode !== 0);
+    $('btnGrid').classList.toggle('active', state.showGrid);
+    $('btnLevel').classList.toggle('emerald', state.showLeveler);
+    $('btnPoseVis').classList.toggle('active', state.showPose);
+    $('btnMirror').classList.toggle('active', state.mirrored);
+    $('poseSideTools').style.display = state.showPose ? 'flex' : 'none';
+
+    const sp = $('btnSpeed');
+    sp.textContent = state.speedMode;
+    sp.className = 'badge-btn ' + (state.speedMode === 'ZSL' ? 'badge-zsl' : 'badge-hq');
+
+    // AI Banner
+    const ai = state.aiResult;
+    if (ai) {
+      $('aiSceneText').textContent = ai.summary;
+      $('aiLatency').textContent = `${ai.inferMs}ms`;
+      const oisEl = $('oisStatus');
+      oisEl.style.display = state.pro.ois ? 'inline' : 'none';
+      oisEl.textContent = state.isShaking ? '• Rung' : '• OIS';
+      oisEl.className = state.isShaking ? 'dot-shake' : 'dot-ois';
+
+      const chip = $('aiActionChip');
+      if (ai.suggestedExt && ai.suggestedExt !== state.extension && !state.proMode) {
+        const extObj = EXTENSIONS.find(e => e.id === ai.suggestedExt);
+        chip.textContent = `AI gợi ý: Bật ${extObj ? extObj.full : ai.suggestedExt}`;
+        chip.style.display = 'inline-block';
+      } else {
+        chip.style.display = 'none';
+      }
+    }
+
+    // Pose tip card
+    const activePose = POSES.find(p => p.id === state.selectedPoseId);
+    const tipCard = $('poseTipCard');
+    if (state.showPose && state.showPoseTip && activePose) {
+      tipCard.style.display = 'flex';
+      $('poseTipTitle').textContent = activePose.name;
+      $('poseTipBody').textContent = activePose.subjectTip;
+    } else {
+      tipCard.style.display = 'none';
+    }
+
+    // Lenses
+    const isFront = LENSES[state.lens].isFront;
+    $('lensRow').style.display = isFront ? 'none' : 'flex';
+    $('frontPill').style.display = isFront ? 'block' : 'none';
+    document.querySelectorAll('.lens-btn').forEach(b => {
+      b.classList.toggle('active', b.dataset.lens === state.lens);
+    });
+
+    // Pro panel
+    $('proPanel').classList.toggle('show', state.proMode);
+    if (state.proMode) renderProPanel();
+
+    // Pose Carousel
+    renderPoseCarousel();
+
+    // Extension Mode Strip
+    renderModeStrip();
+
+    // Demo scene buttons
+    document.querySelectorAll('#demoSceneGrid .bench-btn').forEach(b => {
+      b.classList.toggle('active', state.source === 'demo' && b.dataset.scene === state.demoSceneId);
+    });
+
+    applyLiveOpticalFilters();
+    renderOverlay();
+  }
+
+  function renderPoseCarousel() {
+    const wrap = $('poseCarousel');
+    wrap.innerHTML = '';
+
+    // "Tất cả" library button
+    const allCard = document.createElement('div');
+    allCard.className = 'pose-card';
+    allCard.innerHTML = `<div style="height:36px;display:flex;align-items:center;font-size:20px;color:var(--gold)">⊞</div><span>Tất cả (19)</span>`;
+    allCard.onclick = () => openPoseLibrarySheet();
+    wrap.appendChild(allCard);
+
+    const list = (state.aiResult && state.aiResult.poses) ? state.aiResult.poses : POSES.slice(0, 6);
+    list.forEach(pose => {
+      const card = document.createElement('div');
+      const isSel = state.showPose && pose.id === state.selectedPoseId;
+      card.className = 'pose-card' + (isSel ? ' active' : '');
+      const cv = document.createElement('canvas');
+      cv.width = 72; cv.height = 72;
+      drawPoseSilhouette(
+        cv.getContext('2d'), 72, 72, pose.type, false,
+        isSel ? '#f5b841' : 'rgba(255,255,255,0.86)',
+        isSel ? 'rgba(245,184,65,0.45)' : 'rgba(255,255,255,0.35)',
+        3
+      );
+      const sp = document.createElement('span');
+      sp.textContent = pose.name;
+      card.appendChild(cv);
+      card.appendChild(sp);
+      card.onclick = () => {
+        state.selectedPoseId = pose.id;
+        state.showPose = true;
+        state.showPoseTip = true;
+        syncAllUI();
+      };
+      wrap.appendChild(card);
+    });
+  }
+
+  function renderModeStrip() {
+    const wrap = $('modeStrip');
+    wrap.innerHTML = '';
+
+    const proBtn = document.createElement('button');
+    proBtn.className = 'mode-pill' + (state.proMode ? ' active-cyan' : '');
+    proBtn.textContent = 'PRO';
+    proBtn.onclick = () => {
+      state.proMode = !state.proMode;
+      if (state.proMode) state.extension = 'NONE';
+      syncAllUI();
+    };
+    wrap.appendChild(proBtn);
+
+    EXTENSIONS.forEach(ext => {
+      const btn = document.createElement('button');
+      const isSel = !state.proMode && state.extension === ext.id;
+      btn.className = 'mode-pill' + (isSel ? ' active-gold' : '');
+      btn.textContent = ext.label;
+      btn.onclick = () => {
+        state.proMode = false;
+        state.extension = ext.id;
+        syncAllUI();
+      };
+      wrap.appendChild(btn);
+    });
+  }
+
+  function renderProPanel() {
+    const tabs = [
+      { id:'EV', lbl:'EV', val:(state.pro.ev >= 0 ? '+' : '') + (state.pro.ev * 0.5).toFixed(1) },
+      { id:'ISO', lbl:'ISO', val:state.pro.iso || 'Auto' },
+      { id:'SHUTTER', lbl:'Tốc độ', val:state.pro.shutter ? `1/${Math.round(4000 / Math.pow(4000, state.pro.shutter))}s` : 'Auto' },
+      { id:'FOCUS', lbl:'Lấy nét', val:state.pro.focus !== null ? (state.pro.focus < 0.08 ? '∞' : `${(state.pro.focus * 10).toFixed(1)}d`) : 'AF' },
+      { id:'WB', lbl:'WB', val:WB_PRESETS.find(w => w.id === state.pro.wb).label }
+    ];
+
+    const tabsEl = $('proTabs');
+    tabsEl.innerHTML = '';
+    tabs.forEach(t => {
+      const b = document.createElement('button');
+      b.className = 'pro-tab' + (state.proTab === t.id ? ' active' : '');
+      b.innerHTML = `<span class="lbl">${t.lbl}</span><span class="val">${t.val}</span>`;
+      b.onclick = () => { state.proTab = t.id; renderProPanel(); };
+      tabsEl.appendChild(b);
+    });
+
+    const oisBtn = document.createElement('button');
+    oisBtn.className = 'mini-chip' + (state.pro.ois ? ' emerald' : '');
+    oisBtn.textContent = state.pro.ois ? 'OIS ON' : 'OIS OFF';
+    oisBtn.onclick = () => { state.pro.ois = !state.pro.ois; syncAllUI(); };
+    tabsEl.appendChild(oisBtn);
+
+    const rstBtn = document.createElement('button');
+    rstBtn.className = 'mini-chip';
+    rstBtn.textContent = 'Reset';
+    rstBtn.onclick = () => {
+      state.pro = { ev:0, iso:null, shutter:null, focus:null, wb:'AUTO', ois:true };
+      syncAllUI();
+    };
+    tabsEl.appendChild(rstBtn);
+
+    const area = $('proControlArea');
+    area.innerHTML = '';
+    area.style.overflowX = '';
+    if (state.proTab === 'EV') {
+      area.innerHTML = `<span>Tối</span><input type="range" min="-4" max="4" step="1" value="${state.pro.ev}" /><span>Sáng</span>`;
+      area.querySelector('input').oninput = e => { state.pro.ev = +e.target.value; syncAllUI(); };
+    } else if (state.proTab === 'ISO') {
+      const autoB = document.createElement('button');
+      autoB.className = 'mini-chip' + (state.pro.iso === null ? ' active' : '');
+      autoB.textContent = 'Auto';
+      autoB.onclick = () => { state.pro.iso = null; syncAllUI(); };
+      const rng = document.createElement('input');
+      rng.type = 'range'; rng.min = 50; rng.max = 3200; rng.step = 50; rng.value = state.pro.iso || 200;
+      rng.oninput = e => { state.pro.iso = +e.target.value; syncAllUI(); };
+      area.append(autoB, rng, Object.assign(document.createElement('span'), { textContent: '3200' }));
+    } else if (state.proTab === 'SHUTTER') {
+      const autoB = document.createElement('button');
+      autoB.className = 'mini-chip' + (state.pro.shutter === null ? ' active' : '');
+      autoB.textContent = 'Auto';
+      autoB.onclick = () => { state.pro.shutter = null; syncAllUI(); };
+      const rng = document.createElement('input');
+      rng.type = 'range'; rng.min = 0.05; rng.max = 1; rng.step = 0.05; rng.value = state.pro.shutter || 0.45;
+      rng.oninput = e => { state.pro.shutter = +e.target.value; syncAllUI(); };
+      area.append(autoB, rng, Object.assign(document.createElement('span'), { textContent: '1s' }));
+    } else if (state.proTab === 'FOCUS') {
+      const afB = document.createElement('button');
+      afB.className = 'mini-chip' + (state.pro.focus === null ? ' active' : '');
+      afB.textContent = 'AF';
+      afB.onclick = () => { state.pro.focus = null; syncAllUI(); };
+      const rng = document.createElement('input');
+      rng.type = 'range'; rng.min = 0; rng.max = 1; rng.step = 0.05; rng.value = state.pro.focus ?? 0.35;
+      rng.oninput = e => { state.pro.focus = +e.target.value; syncAllUI(); };
+      area.append(afB, Object.assign(document.createElement('span'), { textContent: '∞' }), rng, Object.assign(document.createElement('span'), { textContent: 'Gần' }));
+    } else if (state.proTab === 'WB') {
+      area.style.overflowX = 'auto';
+      WB_PRESETS.forEach(w => {
+        const b = document.createElement('button');
+        b.className = 'mini-chip' + (state.pro.wb === w.id ? ' active' : '');
+        b.textContent = w.label;
+        b.onclick = () => { state.pro.wb = w.id; syncAllUI(); };
+        area.appendChild(b);
+      });
+    }
+  }
+
+  // =========================================================================
+  // 8. MODAL SHEETS (19-POSE LIBRARY, M55 DIAGNOSTICS, GALLERY PREVIEW)
+  // =========================================================================
+  function openSheet(title, renderFn) {
+    $('sheetTitle').textContent = title;
+    const content = $('sheetContent');
+    content.innerHTML = '';
+    renderFn(content);
+    $('sheetBackdrop').classList.add('show');
+  }
+  function closeSheet() { $('sheetBackdrop').classList.remove('show'); }
+
+  function openPoseLibrarySheet() {
+    openSheet(`Thư viện dáng chụp (${POSES.length} mẫu)`, (box) => {
+      POSES.forEach(pose => {
+        const item = document.createElement('div');
+        const isSel = pose.id === state.selectedPoseId;
+        item.className = 'lib-item' + (isSel ? ' active' : '');
+        const cv = document.createElement('canvas');
+        cv.className = 'lib-thumb'; cv.width = 112; cv.height = 112;
+        drawPoseSilhouette(cv.getContext('2d'), 112, 112, pose.type, false, isSel ? '#f5b841' : '#fff', 'rgba(255,255,255,0.4)', 4);
+
+        const info = document.createElement('div');
+        info.className = 'lib-info';
+        info.innerHTML = `
+          <div class="name">${pose.name} <span class="tag">• ${LENSES[pose.lens].label} • ${pose.ext}</span></div>
+          <div>Mẫu: ${pose.subjectTip}</div>
+          <div class="m55tip">Máy M55: ${pose.m55Tip}</div>
+          <span class="lib-apply">Áp dụng dáng + thông số M55 khuyên dùng →</span>
+        `;
+        info.querySelector('.lib-apply').onclick = (e) => {
+          e.stopPropagation();
+          state.selectedPoseId = pose.id;
+          state.lens = pose.lens;
+          state.extension = pose.ext;
+          state.proMode = false;
+          state.showPose = true;
+          state.showPoseTip = true;
+          closeSheet();
+          syncAllUI();
+          showToast(`Đã áp dụng: ${pose.name} (${LENSES[pose.lens].label} • ${pose.ext})`);
+        };
+        item.onclick = () => {
+          state.selectedPoseId = pose.id;
+          state.showPose = true;
+          state.showPoseTip = true;
+          closeSheet();
+          syncAllUI();
+        };
+        item.append(cv, info);
+        box.appendChild(item);
+      });
+    });
+  }
+
+  function openDiagnosticsSheet() {
+    openSheet('Chẩn đoán phần cứng Galaxy M55 5G', (box) => {
+      const rows = [
+        ['Thiết bị mục tiêu', 'Samsung Galaxy M55 5G (SM-M556B)', false],
+        ['Vi xử lý (SoC)', 'Qualcomm Snapdragon 7 Gen 1 (Adreno 644)', false],
+        ['ISP xử lý ảnh', 'Qualcomm Spectra Triple ISP (Pure Still)', true],
+        ['Camera sau chính', '50 MP f/1.8 (1/1.56") — Hỗ trợ OIS', true],
+        ['Camera góc siêu rộng', '8 MP f/2.2 — Góc 123° (0.6x)', false],
+        ['Camera trước Selfie', '50 MP f/2.4 — Chi tiết cực cao', true],
+        ['Zero-Shutter Lag (ZSL)', 'Đã mở khóa (nhờ tắt VideoCapture)', true],
+        ['Chống rung quang học OIS', state.pro.ois ? 'ĐANG BẬT — Tối ưu ảnh tĩnh' : 'Đang tắt thủ công', state.pro.ois],
+        ['Samsung CameraX Extensions', 'Auto, HDR, Đêm (Night), Bokeh, Da đẹp', true],
+        ['AI Gợi ý dáng (Offline)', 'Google ML Kit Bundled (~18ms / khung)', true]
+      ];
+      rows.forEach(([k, v, ok]) => {
+        const r = document.createElement('div');
+        r.className = 'diag-row';
+        r.innerHTML = `<span class="k">${k}</span><span class="v ${ok ? 'ok' : ''}">${v}</span>`;
+        box.appendChild(r);
+      });
+    });
+  }
+
+  function openGallerySheet() {
+    if (!state.capturedPhotos.length) {
+      showToast('Hãy bấm nút chụp để lưu ảnh mẫu đầu tiên!');
+      return;
+    }
+    const latest = state.capturedPhotos[0];
+    openSheet(`Ảnh vừa chụp (${state.capturedPhotos.length} ảnh)`, (box) => {
+      const img = document.createElement('img');
+      img.className = 'gallery-preview';
+      img.src = latest.dataUrl;
+      const meta = document.createElement('div');
+      meta.className = 'meta-line';
+      meta.textContent = latest.meta;
+      const dl = document.createElement('a');
+      dl.href = latest.dataUrl;
+      dl.download = latest.filename;
+      dl.className = 'bench-btn primary';
+      dl.style.textDecoration = 'none';
+      dl.textContent = '⬇ Tải ảnh JPEG này về máy';
+      box.append(img, meta, dl);
+    });
+  }
+
+  // =========================================================================
+  // 9. CAPTURE PHOTO & SYNTHESIZED SHUTTER CLICK
+  // =========================================================================
+  function playShutterSound() {
+    try {
+      const ac = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = ac.createOscillator();
+      const gain = ac.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(920, ac.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(140, ac.currentTime + 0.06);
+      gain.gain.setValueAtTime(0.18, ac.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + 0.07);
+      osc.connect(gain); gain.connect(ac.destination);
+      osc.start(); osc.stop(ac.currentTime + 0.075);
+    } catch (_) {}
+  }
+
+  function capturePhoto() {
+    playShutterSound();
+    const flash = $('shutterFlash');
+    flash.classList.add('flash');
+    setTimeout(() => flash.classList.remove('flash'), 170);
+
+    const out = document.createElement('canvas');
+    out.width = 900; out.height = 1200;
+    const ctx = out.getContext('2d');
+    ctx.filter = sceneCanvas.style.filter || 'none';
+
+    const src = (state.source === 'webcam' && webcamVideo.readyState >= 2) ? webcamVideo : sceneCanvas;
+    const lens = LENSES[state.lens];
+    const z = Math.max(1.0, lens.zoom);
+    const sw = (src.videoWidth || src.width);
+    const sh = (src.videoHeight || src.height);
+    const cropW = sw / z, cropH = sh / z;
+    ctx.drawImage(src, (sw - cropW) / 2, (sh - cropH) / 2, cropW, cropH, 0, 0, out.width, out.height);
+
+    // Subtle M55 PoseCam watermark stamp at bottom-left
+    ctx.filter = 'none';
+    ctx.fillStyle = 'rgba(0,0,0,0.45)';
+    ctx.fillRect(20, out.height - 54, 420, 34);
+    ctx.fillStyle = '#f5b841';
+    ctx.font = 'bold 16px sans-serif';
+    ctx.fillText(`M55 PoseCam • ${lens.desc} • ${state.proMode ? 'PRO' : state.extension}`, 32, out.height - 31);
+
+    const dataUrl = out.toDataURL('image/jpeg', 0.96);
+    const ts = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+    const filename = `M55_POSE_${ts}.jpg`;
+    const poseName = POSES.find(p => p.id === state.selectedPoseId)?.name || 'Không khung';
+
+    state.capturedPhotos.unshift({
+      dataUrl,
+      filename,
+      meta: `${filename} | ${lens.desc} | ${state.speedMode} | Dáng: ${poseName}`
+    });
+    $('btnGallery').innerHTML = `<img src="${dataUrl}" alt="thumb"/>`;
+    showToast(`Đã chụp! (${lens.label} • ${state.speedMode})`);
+  }
+
+  // =========================================================================
+  // 10. WEBCAM TOGGLE & EVENT WIRING
+  // =========================================================================
+  let webcamLoopId = null;
+  async function toggleWebcam() {
+    if (state.source === 'webcam') {
+      if (state.webcamStream) state.webcamStream.getTracks().forEach(t => t.stop());
+      state.webcamStream = null;
+      state.source = 'demo';
+      webcamVideo.style.display = 'none';
+      sceneCanvas.style.display = 'block';
+      clearInterval(webcamLoopId);
+      $('btnToggleWebcam').textContent = '🎥 Bật Webcam thật của máy tính (AI đo sáng trực tiếp)';
+      drawDemoSceneBackground();
+      runSceneEvaluation(true);
+      return;
+    }
+
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false });
+      state.webcamStream = stream;
+      webcamVideo.srcObject = stream;
+      webcamVideo.style.display = 'block';
+      sceneCanvas.style.display = 'none';
+      state.source = 'webcam';
+      $('btnToggleWebcam').textContent = '⏹ Tắt Webcam (quay lại cảnh giả lập)';
+      showToast('Đã kết nối Webcam thật — AI đang phân tích độ sáng!');
+      webcamLoopId = setInterval(() => runSceneEvaluation(false), 700);
+      runSceneEvaluation(true);
+    } catch (e) {
+      showToast('Không truy cập được Webcam (hãy dùng các cảnh giả lập bên cạnh)');
+    }
+  }
+
+  // Populate demo scene buttons
+  const demoGrid = $('demoSceneGrid');
+  DEMO_SCENES.forEach(sc => {
+    const b = document.createElement('button');
+    b.className = 'bench-btn';
+    b.dataset.scene = sc.id;
+    b.textContent = sc.name;
+    b.onclick = () => {
+      if (state.source === 'webcam') toggleWebcam();
+      state.demoSceneId = sc.id;
+      state.lens = sc.isFront ? 'FRONT_50MP' : 'MAIN_1X';
+      drawDemoSceneBackground();
+      runSceneEvaluation(true);
+    };
+    demoGrid.appendChild(b);
+  });
+
+  // Wire controls
+  $('btnToggleWebcam').onclick = toggleWebcam;
+  $('btnFlash').onclick = () => { state.flashMode = (state.flashMode + 1) % 3; syncAllUI(); };
+  $('btnGrid').onclick = () => { state.showGrid = !state.showGrid; syncAllUI(); };
+  $('btnLevel').onclick = () => { state.showLeveler = !state.showLeveler; syncAllUI(); };
+  $('btnPoseVis').onclick = () => { state.showPose = !state.showPose; syncAllUI(); };
+  $('btnMirror').onclick = () => { state.mirrored = !state.mirrored; syncAllUI(); };
+  $('btnOpacity').onclick = () => { $('opacityBar').classList.toggle('show'); };
+  $('opacityRange').oninput = e => { state.poseOpacity = (+e.target.value) / 100; renderOverlay(); };
+  $('poseTipCard').onclick = () => { state.showPoseTip = false; syncAllUI(); };
+  $('btnSpeed').onclick = () => {
+    state.speedMode = state.speedMode === 'HQ' ? 'ZSL' : 'HQ';
+    showToast(state.speedMode === 'ZSL' ? 'Bật Siêu tốc ZSL (không trễ màn trập)' : 'Bật HQ Tối đa chi tiết 50MP');
+    syncAllUI();
+  };
+  $('btnDiag').onclick = openDiagnosticsSheet;
+  $('btnGallery').onclick = openGallerySheet;
+  $('btnShutter').onclick = capturePhoto;
+  $('btnFlip').onclick = () => {
+    state.lens = LENSES[state.lens].isFront ? 'MAIN_1X' : 'FRONT_50MP';
+    runSceneEvaluation(true);
+  };
+  $('aiActionChip').onclick = () => {
+    if (!state.aiResult) return;
+    state.proMode = false;
+    state.extension = state.aiResult.suggestedExt;
+    syncAllUI();
+    showToast(`Đã bật chế độ ${state.extension} theo gợi ý AI`);
+  };
+  document.querySelectorAll('.lens-btn').forEach(b => {
+    b.onclick = () => { state.lens = b.dataset.lens; syncAllUI(); };
+  });
+  $('btnCloseSheet').onclick = closeSheet;
+  $('sheetBackdrop').onclick = e => { if (e.target === $('sheetBackdrop')) closeSheet(); };
+
+  // Tap-to-focus on viewfinder
+  vf.addEventListener('click', (e) => {
+    if (e.target.closest('button') || e.target.closest('.pose-tip-card') || e.target.closest('.opacity-bar')) return;
+    const r = vf.getBoundingClientRect();
+    const ring = $('focusRing');
+    ring.style.left = (e.clientX - r.left) + 'px';
+    ring.style.top = (e.clientY - r.top) + 'px';
+    ring.classList.add('show');
+    setTimeout(() => ring.classList.remove('show'), 900);
+  });
+
+  // Sensor tilt & shake bench
+  $('tiltSlider').oninput = e => {
+    state.tiltDeg = parseFloat(e.target.value);
+    const isLevel = Math.abs(state.tiltDeg) <= 1.6;
+    const rd = $('tiltReadout');
+    rd.textContent = `${state.tiltDeg.toFixed(1)}° ${isLevel ? '(Thẳng)' : ''}`;
+    rd.style.color = isLevel ? 'var(--emerald)' : 'var(--gold)';
+    renderOverlay();
+  };
+  $('btnResetTilt').onclick = () => {
+    state.tiltDeg = 0;
+    $('tiltSlider').value = 0;
+    $('tiltReadout').textContent = '0.0° (Thẳng)';
+    $('tiltReadout').style.color = 'var(--emerald)';
+    renderOverlay();
+  };
+  $('btnSimShake').onclick = () => {
+    state.isShaking = !state.isShaking;
+    $('btnSimShake').classList.toggle('active', state.isShaking);
+    syncAllUI();
+  };
+
+  window.addEventListener('resize', renderOverlay);
+
+  // Initial Boot
+  drawDemoSceneBackground();
+  runSceneEvaluation(true);
+})();
+</script>
+</body>
+</html>
